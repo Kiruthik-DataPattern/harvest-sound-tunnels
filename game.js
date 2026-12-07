@@ -93,6 +93,7 @@ let lastTime = 0;
 let paused = false;
 let hudClock = 0;
 let audio = null;
+let gateFlash = 0;
 let bestScore = 0;
 try { bestScore = Number(localStorage.getItem('harvestSoundBest') || 0) || 0; } catch (error) { bestScore = 0; }
 
@@ -239,6 +240,7 @@ function updateGates(dt) {
     if (freq === gate.freq) {
       gate.open = true;
       gatesOpen++;
+      gateFlash = 0.3;
       score += 250;
       playTone('gate');
       setMessage('Gate open. Tone ' + gate.freq + ' accepted.');
@@ -370,6 +372,10 @@ function drawGates() {
     const top = ROOM.y;
     const height = ROOM.h;
     if (gate.open) {
+      if (gateFlash > 0) {
+        ctx.fillStyle = 'rgba(230, 228, 216, ' + gateFlash + ')';
+        ctx.fillRect(gate.x - 2, top, GATE_W + 4, height);
+      }
       ctx.fillStyle = COLORS.tone;
       ctx.fillRect(gate.x, top, GATE_W, 18);
       ctx.fillRect(gate.x, top + height - 18, GATE_W, 18);
@@ -538,6 +544,7 @@ function update(dt) {
   if (runState === 'play') elapsed += dt;
   banner.timer = Math.max(0, banner.timer - dt);
   shake = Math.max(0, shake - dt * 2.5);
+  gateFlash = Math.max(0, gateFlash - dt);
   updatePlayer(dt);
   updateZones();
   updatePickups(dt);
