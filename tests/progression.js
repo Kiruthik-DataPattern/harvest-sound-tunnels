@@ -10,12 +10,14 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8'), 
 
 function clearRoom() {
   const count = vm.runInContext('gates.length', h.sandbox);
+  const hasZones = vm.runInContext('zones.length > 0', h.sandbox);
   for (let i = 0; i < count; i++) {
+    const setFreq = hasZones ? '' : 'freq = gates[' + i + '].freq;';
     vm.runInContext(
-      'player.x = gates[' + i + '].x - 15; player.y = 250; player.invuln = 0; freq = gates[' + i + '].freq; signal = 100;',
+      'player.x = gates[' + i + '].x - 15; player.y = 250; player.invuln = 0; signal = 100; ' + setFreq,
       h.sandbox
     );
-    h.tick(4);
+    h.tick(6);
   }
   h.tick(4);
   vm.runInContext('player.x = level.receiver.x - 35; player.y = 230; player.invuln = 0; signal = 100;', h.sandbox);
