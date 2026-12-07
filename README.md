@@ -29,7 +29,7 @@ Touch controls appear on narrow screens.
 - Distortion rooms add their printed value to your frequency while you stand
   inside and remove it when you leave. The last gate is passed with your base
   tone.
-- Signal integrity drains continuously (2.5/s in level 1, 4/s in level 2).
+- Signal integrity drains continuously (2.2/s in level 1, 3.6/s in level 2).
   Reaching the receiver with every gate open clears the room.
 - Score: 50 per pickup, 250 per gate, plus 1800 per room and 5 per remaining
   integrity point. Your best score is saved locally.
