@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harvest Sound Tunnels</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">Signal study / 06</p>
+        <h1>Harvest Sound Tunnels</h1>
+      </div>
+      <p class="tagline">Harvest the tone. Match the gate. Carry the signal.</p>
+    </header>
+    <div class="layout">
+      <section class="game-column">
+        <canvas id="game" width="960" height="540" tabindex="0" aria-label="Harvest Sound Tunnels puzzle"></canvas>
+        <div class="mobile-controls" aria-label="Touch controls">
+          <button type="button" data-key="left" aria-label="Move left">&larr;</button>
+          <button type="button" data-key="up" aria-label="Move up">&uarr;</button>
+          <button type="button" data-key="down" aria-label="Move down">&darr;</button>
+          <button type="button" data-key="right" aria-label="Move right">&rarr;</button>
+        </div>
+      </section>
+      <aside class="panel">
+        <section class="panel-section status-grid">
+          <div><span>Level</span><strong id="level">1 / 2</strong></div>
+          <div><span>Gates</span><strong id="gates">0 / 3</strong></div>
+          <div><span>Signal</span><strong id="signal">100%</strong></div>
+          <div><span>Frequency</span><strong id="freq">3</strong></div>
+        </section>
+        <section class="panel-section">
+          <h2>Signal integrity</h2>
+          <div class="meter"><i id="signalBar"></i></div>
+          <h2 class="second">Time</h2>
+          <p id="time" class="small-readout">00:00.0</p>
+        </section>
+        <section class="panel-section">
+          <h2>Objective</h2>
+          <p id="objective" class="objective">Match gate tones, then reach the receiver.</p>
+        </section>
+        <section class="panel-section controls">
+          <h2>Controls</h2>
+          <dl>
+            <div><dt>Move</dt><dd>WASD / Arrows</dd></div>
+            <div><dt>Restart</dt><dd>R</dd></div>
+          </dl>
+        </section>
+        <p id="message" class="message" role="status">Walk over a tone pickup to change frequency.</p>
+        <button id="restart" class="restart" type="button">Restart level <span>R</span></button>
+      </aside>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
