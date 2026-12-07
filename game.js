@@ -61,6 +61,7 @@ const dom = {
   gates: document.getElementById('gates'),
   signal: document.getElementById('signal'),
   freq: document.getElementById('freq'),
+  best: document.getElementById('best'),
   signalBar: document.getElementById('signalBar'),
   time: document.getElementById('time'),
   objective: document.getElementById('objective'),
@@ -92,6 +93,8 @@ let lastTime = 0;
 let paused = false;
 let hudClock = 0;
 let audio = null;
+let bestScore = 0;
+try { bestScore = Number(localStorage.getItem('harvestSoundBest') || 0) || 0; } catch (error) { bestScore = 0; }
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function formatTime(seconds) {
@@ -136,6 +139,7 @@ function syncHud() {
   dom.gates.textContent = gatesOpen + ' / ' + gates.length;
   dom.signal.textContent = Math.max(0, Math.round(signal)) + '%';
   dom.freq.textContent = String(freq);
+  dom.best.textContent = String(bestScore).padStart(4, '0');
   dom.signalBar.style.width = Math.max(0, signal) + '%';
   dom.signalBar.style.background = signal < 30 ? '#d8614c' : '#79c7b5';
   dom.time.textContent = formatTime(elapsed);
@@ -321,6 +325,10 @@ function updateReceiver() {
     setMessage('Distortion run. Rooms shift your tone; blockers drain it.');
   } else {
     runState = 'complete';
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem('harvestSoundBest', String(bestScore)); } catch (error) { /* storage optional */ }
+    }
     setMessage('Signal delivered. Press R to run again.');
   }
 }
