@@ -67,3 +67,79 @@ const dom = {
   message: document.getElementById('message'),
   restart: document.getElementById('restart')
 };
+const input = { left: false, right: false, up: false, down: false };
+const VALUES = [-1, 1, 1, -1, 2, -1];
+let levelIndex = 0;
+let level = null;
+let player = null;
+let gates = [];
+let zones = [];
+let pickups = [];
+let blockers = [];
+let freq = 3;
+let signal = 100;
+let gatesOpen = 0;
+let runState = 'play';
+let score = 0;
+let elapsed = 0;
+let levelTime = 0;
+let spawnClock = 1.2;
+let spawnIndex = 0;
+let banner = { text: '', timer: 0 };
+let shake = 0;
+let accumulator = 0;
+let lastTime = 0;
+let paused = false;
+let hudClock = 0;
+let audio = null;
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds - m * 60;
+  return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0');
+}
+function overlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+function setMessage(text) {
+  dom.message.textContent = text;
+  dom.message.classList.toggle('alert', /decay|distort|hit|fail|lost|locked/i.test(text));
+}
+
+function loadLevel(index) {
+  levelIndex = index;
+  level = LEVELS[index];
+  levelTime = 0;
+  freq = level.startFreq;
+  signal = 100;
+  gatesOpen = 0;
+  spawnClock = 1.2;
+  spawnIndex = 0;
+  pickups = [];
+  runState = 'play';
+  shake = 0;
+  banner = { text: level.name, timer: 1.8 };
+  player = { x: 64, y: 258, w: PLAYER_W, h: PLAYER_H, invuln: 0 };
+  gates = level.gates.map((gate) => ({ x: gate.x, freq: gate.freq, open: false }));
+  zones = level.zones.map((zone) => ({ x: zone.x, y: zone.y, w: zone.w, h: zone.h, delta: zone.delta, inside: false }));
+  blockers = level.blockers.map((blocker) => ({ ...blocker }));
+  setMessage(level.hint || 'Match each gate tone, then reach the receiver.');
+  syncHud();
+}
+
+function restartLevel() { loadLevel(levelIndex); }
+function startRun() { score = 0; elapsed = 0; loadLevel(0); }
+
+function syncHud() {
+  dom.level.textContent = (levelIndex + 1) + ' / 2';
+  dom.gates.textContent = gatesOpen + ' / ' + gates.length;
+  dom.signal.textContent = Math.max(0, Math.round(signal)) + '%';
+  dom.freq.textContent = String(freq);
+  dom.signalBar.style.width = Math.max(0, signal) + '%';
+  dom.signalBar.style.background = signal < 30 ? '#d8614c' : '#79c7b5';
+  dom.time.textContent = formatTime(elapsed);
+  dom.objective.textContent = 'Frequency ' + freq + '. Next gate needs ' +
+    (gates.find((gate) => !gate.open) ? gates.find((gate) => !gate.open).freq : 'nothing') +
+    '. Reach the receiver.';
+}
