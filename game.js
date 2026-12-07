@@ -244,7 +244,7 @@ function updateGates(dt) {
     else player.x = gate.x + GATE_W;
     if (player.invuln <= 0) {
       damageSignal(30);
-      setMessage('Gate rejected tone ' + freq + '. It expects ' + gate.freq + '.');
+      if (runState === 'play') setMessage('Gate rejected tone ' + freq + '. It expects ' + gate.freq + '.');
     }
   }
 }
@@ -301,7 +301,7 @@ function updateBlockers(dt) {
     if (blocker.y + blocker.h >= blocker.maxY) { blocker.y = blocker.maxY - blocker.h; blocker.dir = -1; }
     if (player.invuln <= 0 && overlap(player, blocker)) {
       damageSignal(24);
-      setMessage('A moving blocker clipped the signal.');
+      if (runState === 'play') setMessage('A moving blocker clipped the signal.');
     }
   }
 }
