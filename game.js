@@ -45,7 +45,7 @@ const LEVELS = [
     zones: [
       { x: 170, y: 210, w: 70, h: 130, delta: 1 },
       { x: 360, y: 160, w: 70, h: 130, delta: -1 },
-      { x: 520, y: 310, w: 80, h: 130, delta: 1 },
+      { x: 520, y: 220, w: 80, h: 130, delta: 1 },
       { x: 690, y: 200, w: 80, h: 130, delta: -1 }
     ],
     blockers: [
