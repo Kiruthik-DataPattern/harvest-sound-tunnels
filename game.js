@@ -204,3 +204,123 @@ for (const button of document.querySelectorAll('[data-key]')) {
   button.addEventListener('pointercancel', () => { input[action] = false; });
 }
 dom.restart.addEventListener('click', restartLevel);
+function updatePlayer(dt) {
+  if (runState !== 'play') return;
+  let dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+  if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+  player.x = clamp(player.x + dx * MOVE * dt, ROOM.x, ROOM.x + ROOM.w - player.w);
+  player.y = clamp(player.y + dy * MOVE * dt, ROOM.y, ROOM.y + ROOM.h - player.h);
+  player.invuln = Math.max(0, player.invuln - dt);
+}
+
+function damageSignal(amount) {
+  signal -= amount;
+  player.invuln = 1.1;
+  shake = REDUCE_MOTION ? 0 : 1;
+  playTone('fail');
+  if (signal <= 0) {
+    signal = 0;
+    runState = 'fail';
+    setMessage('The signal decayed. Press R to retry.');
+  }
+}
+
+function updateGates(dt) {
+  if (runState !== 'play') return;
+  for (const gate of gates) {
+    if (gate.open) continue;
+    const rect = { x: gate.x, y: ROOM.y, w: GATE_W, h: ROOM.h };
+    if (!overlap(player, rect)) continue;
+    if (freq === gate.freq) {
+      gate.open = true;
+      gatesOpen++;
+      score += 250;
+      playTone('gate');
+      setMessage('Gate open. Tone ' + gate.freq + ' accepted.');
+      continue;
+    }
+    if (player.x + player.w / 2 < gate.x + GATE_W / 2) player.x = gate.x - player.w;
+    else player.x = gate.x + GATE_W;
+    if (player.invuln <= 0) {
+      damageSignal(30);
+      setMessage('Gate rejected tone ' + freq + '. It expects ' + gate.freq + '.');
+    }
+  }
+}
+
+function updateZones() {
+  if (runState !== 'play') return;
+  for (const zone of zones) {
+    const inside = overlap(player, zone);
+    if (inside && !zone.inside) {
+      zone.inside = true;
+      freq = clamp(freq + zone.delta, 1, 6);
+      setMessage('Distortion room: frequency ' + (zone.delta > 0 ? 'raised' : 'lowered') + '.');
+    } else if (!inside && zone.inside) {
+      zone.inside = false;
+      freq = clamp(freq - zone.delta, 1, 6);
+    }
+  }
+}
+
+function updatePickups(dt) {
+  if (runState !== 'play') return;
+  spawnClock -= dt;
+  if (spawnClock <= 0) {
+    spawnClock = 2.2;
+    const node = level.nodes[spawnIndex % level.nodes.length];
+    const value = VALUES[spawnIndex % VALUES.length];
+    spawnIndex++;
+    if (!pickups.some((p) => p.active && p.node === node)) {
+      pickups.push({ node, x: node.x, y: node.y, value, ttl: 5, active: true, taken: false });
+    }
+  }
+  for (const pickup of pickups) {
+    if (!pickup.active) continue;
+    pickup.ttl -= dt;
+    if (pickup.ttl <= 0) { pickup.active = false; continue; }
+    const box = { x: pickup.x - 13, y: pickup.y - 13, w: 26, h: 26 };
+    if (!pickup.taken && overlap(player, box)) {
+      pickup.taken = true;
+      pickup.active = false;
+      freq = clamp(freq + pickup.value, 1, 6);
+      signal = Math.min(100, signal + 14);
+      score += 50;
+      playTone('pickup');
+      setMessage('Tone harvested: ' + (pickup.value > 0 ? '+' : '') + pickup.value + '. Frequency ' + freq + '.');
+    }
+  }
+}
+
+function updateBlockers(dt) {
+  if (runState !== 'play') return;
+  for (const blocker of blockers) {
+    blocker.y += blocker.dir * blocker.speed * dt;
+    if (blocker.y <= blocker.minY) { blocker.y = blocker.minY; blocker.dir = 1; }
+    if (blocker.y + blocker.h >= blocker.maxY) { blocker.y = blocker.maxY - blocker.h; blocker.dir = -1; }
+    if (player.invuln <= 0 && overlap(player, blocker)) {
+      damageSignal(24);
+      setMessage('A moving blocker clipped the signal.');
+    }
+  }
+}
+
+function updateReceiver() {
+  if (runState !== 'play') return;
+  const receiver = { x: level.receiver.x - 20, y: level.receiver.y - 60, w: 40, h: 120 };
+  if (!overlap(player, receiver)) return;
+  if (gatesOpen < gates.length) {
+    setMessage('Receiver locked. ' + (gates.length - gatesOpen) + ' gates still closed.');
+    return;
+  }
+  score += 1800 + Math.round(signal * 5);
+  playTone('clear');
+  if (levelIndex === 0) {
+    loadLevel(1);
+    setMessage('Distortion run. Rooms shift your tone; blockers drain it.');
+  } else {
+    runState = 'complete';
+    setMessage('Signal delivered. Press R to run again.');
+  }
+}
