@@ -350,6 +350,10 @@ function drawBackground() {
   ctx.fillStyle = COLORS.muted;
   ctx.font = '10px Consolas, monospace';
   ctx.fillText('TUNNEL ' + (levelIndex === 0 ? 'A' : 'B'), ROOM.x + 4, ROOM.y - 10);
+  ctx.fillText('MATCH THE BADGE TONE', ROOM.x, H - 24);
+  ctx.textAlign = 'right';
+  ctx.fillText('PICKUPS EXPIRE IN 5s', ROOM.x + ROOM.w, H - 24);
+  ctx.textAlign = 'left';
 }
 
 function drawZones() {
