@@ -324,3 +324,228 @@ function updateReceiver() {
     setMessage('Signal delivered. Press R to run again.');
   }
 }
+function drawBackground() {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = COLORS.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 48; x < W; x += 48) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+  for (let y = 48; y < H; y += 48) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+  ctx.stroke();
+
+  ctx.strokeStyle = COLORS.wall;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(ROOM.x, ROOM.y, ROOM.w, ROOM.h);
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = '10px Consolas, monospace';
+  ctx.fillText('TUNNEL ' + (levelIndex === 0 ? 'A' : 'B'), ROOM.x + 4, ROOM.y - 10);
+}
+
+function drawZones() {
+  for (const zone of zones) {
+    ctx.fillStyle = zone.delta > 0 ? 'rgba(157, 143, 201, 0.12)' : 'rgba(217, 178, 107, 0.12)';
+    ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+    ctx.strokeStyle = zone.delta > 0 ? COLORS.violet : COLORS.amber;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(zone.x, zone.y, zone.w, zone.h);
+    ctx.fillStyle = zone.delta > 0 ? COLORS.violet : COLORS.amber;
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(zone.delta > 0 ? '+1 TONE' : '-1 TONE', zone.x + zone.w / 2, zone.y + zone.h / 2);
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawGates() {
+  for (const gate of gates) {
+    const top = ROOM.y;
+    const height = ROOM.h;
+    if (gate.open) {
+      ctx.fillStyle = COLORS.tone;
+      ctx.fillRect(gate.x, top, GATE_W, 18);
+      ctx.fillRect(gate.x, top + height - 18, GATE_W, 18);
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '10px Consolas, monospace';
+      ctx.fillText('OPEN', gate.x - 8, top + height + 16);
+    } else {
+      ctx.fillStyle = 'rgba(217, 178, 107, 0.2)';
+      ctx.fillRect(gate.x, top, GATE_W, height);
+      ctx.strokeStyle = COLORS.amber;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(gate.x, top, GATE_W, height);
+      ctx.fillStyle = COLORS.amber;
+      for (let y = top + 10; y < top + height; y += 22) {
+        ctx.fillRect(gate.x + 4, y, GATE_W - 8, 10);
+      }
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillRect(gate.x - 14, top + height / 2 - 12, 44, 24);
+      ctx.fillStyle = COLORS.amber;
+      ctx.font = '13px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(gate.freq), gate.x + GATE_W / 2, top + height / 2 + 4);
+      ctx.textAlign = 'left';
+    }
+  }
+}
+
+function drawPickups() {
+  for (const pickup of pickups) {
+    if (!pickup.active) continue;
+    const pulse = 0.7 + Math.sin(levelTime * 6) * 0.3;
+    ctx.save();
+    ctx.translate(pickup.x, pickup.y);
+    ctx.rotate(Math.PI / 4);
+    ctx.strokeStyle = COLORS.amber;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-10, -10, 20, 20);
+    ctx.fillStyle = 'rgba(217, 178, 107, ' + (0.1 + pulse * 0.1) + ')';
+    ctx.fillRect(-10, -10, 20, 20);
+    ctx.restore();
+    ctx.fillStyle = COLORS.paper;
+    ctx.font = '12px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText((pickup.value > 0 ? '+' : '') + pickup.value, pickup.x, pickup.y + 4);
+    ctx.strokeStyle = COLORS.amber;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(pickup.x, pickup.y, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pickup.ttl / 5);
+    ctx.stroke();
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawBlockers() {
+  for (const blocker of blockers) {
+    ctx.fillStyle = COLORS.red;
+    ctx.fillRect(blocker.x, blocker.y, blocker.w, blocker.h);
+    ctx.fillStyle = COLORS.ink;
+    for (let y = blocker.y + 8; y < blocker.y + blocker.h - 4; y += 18) {
+      ctx.fillRect(blocker.x + 2, y, blocker.w - 4, 6);
+    }
+  }
+}
+
+function drawPlayer() {
+  if (player.invuln > 0 && Math.floor(player.invuln * 18) % 2 === 0) return;
+  const cx = player.x + player.w / 2;
+  const cy = player.y + player.h / 2;
+  ctx.strokeStyle = 'rgba(121, 199, 181, 0.3)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 12 + i * 7 + Math.sin(levelTime * 5 + i) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = COLORS.tone;
+  ctx.fillRect(player.x + 3, player.y + 3, player.w - 6, player.h - 6);
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillRect(player.x + 7, player.y + 9, 6, 6);
+}
+
+function drawReceiver() {
+  const open = gatesOpen === gates.length;
+  ctx.strokeStyle = open ? COLORS.tone : COLORS.muted;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(level.receiver.x, level.receiver.y, 26, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = open ? COLORS.tone : COLORS.wall;
+  ctx.beginPath();
+  ctx.arc(level.receiver.x, level.receiver.y, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = open ? COLORS.tone : COLORS.muted;
+  ctx.font = '10px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('RECEIVER', level.receiver.x, level.receiver.y + 44);
+  ctx.textAlign = 'left';
+}
+
+function drawBanner() {
+  if (banner.timer <= 0) return;
+  ctx.globalAlpha = clamp(banner.timer, 0, 1);
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillRect(W / 2 - 160, 40, 320, 38);
+  ctx.strokeStyle = 'rgba(230, 228, 216, 0.18)';
+  ctx.strokeRect(W / 2 - 160, 40, 320, 38);
+  ctx.fillStyle = COLORS.paper;
+  ctx.font = '600 15px Segoe UI, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(banner.text, W / 2, 64);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+}
+
+function drawOverlay() {
+  if (runState === 'play') return;
+  const cleared = runState === 'complete';
+  ctx.fillStyle = 'rgba(16, 21, 25, 0.9)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(W / 2 - 230, 172, 460, 190);
+  ctx.strokeStyle = cleared ? COLORS.tone : COLORS.red;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(W / 2 - 230, 172, 460, 190);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = cleared ? COLORS.tone : COLORS.red;
+  ctx.font = '600 27px Segoe UI, Arial, sans-serif';
+  ctx.fillText(cleared ? 'SIGNAL DELIVERED' : 'SIGNAL DECAYED', W / 2, 224);
+  ctx.fillStyle = COLORS.paper;
+  ctx.font = '14px Consolas, monospace';
+  ctx.fillText('Score ' + String(score).padStart(4, '0') + '   Time ' + formatTime(elapsed), W / 2, 266);
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = '12px Consolas, monospace';
+  ctx.fillText(cleared ? 'Press R to run again' : 'Press R to retry this room', W / 2, 310);
+  ctx.textAlign = 'left';
+}
+
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
+  drawBackground();
+  drawZones();
+  drawGates();
+  drawPickups();
+  drawBlockers();
+  drawReceiver();
+  drawPlayer();
+  ctx.restore();
+  drawBanner();
+  drawOverlay();
+}
+
+const STEP = 1 / 120;
+function update(dt) {
+  levelTime += dt;
+  if (runState === 'play') elapsed += dt;
+  banner.timer = Math.max(0, banner.timer - dt);
+  shake = Math.max(0, shake - dt * 2.5);
+  updatePlayer(dt);
+  updateZones();
+  updatePickups(dt);
+  updateGates(dt);
+  updateBlockers(dt);
+  updateReceiver();
+  if (runState === 'play') signal = Math.max(0, signal - level.drain * dt);
+  if (runState === 'play' && signal <= 0) {
+    runState = 'fail';
+    setMessage('The signal decayed. Press R to retry.');
+  }
+  hudClock += dt;
+  if (hudClock > 0.1) { hudClock = 0; syncHud(); }
+}
+
+function frame(now) {
+  if (!lastTime) lastTime = now;
+  let delta = (now - lastTime) / 1000;
+  lastTime = now;
+  if (delta > 0.1) delta = 0.1;
+  if (paused) accumulator = 0;
+  else accumulator += delta;
+  while (!paused && accumulator >= STEP) { update(STEP); accumulator -= STEP; }
+  draw();
+  requestAnimationFrame(frame);
+}
+
+loadLevel(0);
+requestAnimationFrame(frame);
