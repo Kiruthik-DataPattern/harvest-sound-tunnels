@@ -24,7 +24,7 @@ const LEVELS = [
   {
     name: 'Calm Room',
     startFreq: 3,
-    drain: 2.5,
+    drain: 2.2,
     gates: [{ x: 300, freq: 2 }, { x: 540, freq: 3 }, { x: 770, freq: 4 }],
     nodes: [
       { x: 190, y: 180 }, { x: 220, y: 400 }, { x: 420, y: 160 },
@@ -36,7 +36,7 @@ const LEVELS = [
   {
     name: 'Distortion Run',
     startFreq: 3,
-    drain: 4,
+    drain: 3.6,
     gates: [{ x: 240, freq: 4 }, { x: 430, freq: 2 }, { x: 600, freq: 4 }, { x: 770, freq: 2 }, { x: 870, freq: 3 }],
     nodes: [
       { x: 120, y: 150 }, { x: 330, y: 400 }, { x: 500, y: 150 },
@@ -387,11 +387,14 @@ function drawGates() {
         ctx.fillRect(gate.x + 4, y, GATE_W - 8, 10);
       }
       ctx.fillStyle = COLORS.ink;
-      ctx.fillRect(gate.x - 14, top + height / 2 - 12, 44, 24);
+      ctx.fillRect(gate.x - 16, top - 4, 48, 30);
+      ctx.strokeStyle = COLORS.amber;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gate.x - 16, top - 4, 48, 30);
       ctx.fillStyle = COLORS.amber;
-      ctx.font = '13px Consolas, monospace';
+      ctx.font = '600 18px Consolas, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(String(gate.freq), gate.x + GATE_W / 2, top + height / 2 + 4);
+      ctx.fillText(String(gate.freq), gate.x + GATE_W / 2, top + 18);
       ctx.textAlign = 'left';
     }
   }
@@ -400,6 +403,8 @@ function drawGates() {
 function drawPickups() {
   for (const pickup of pickups) {
     if (!pickup.active) continue;
+    const expiring = pickup.ttl < 1.5;
+    if (expiring && Math.floor(pickup.ttl * 8) % 2 === 0) continue;
     const pulse = 0.7 + Math.sin(levelTime * 6) * 0.3;
     ctx.save();
     ctx.translate(pickup.x, pickup.y);
@@ -500,7 +505,12 @@ function drawOverlay() {
   ctx.fillText(cleared ? 'SIGNAL DELIVERED' : 'SIGNAL DECAYED', W / 2, 224);
   ctx.fillStyle = COLORS.paper;
   ctx.font = '14px Consolas, monospace';
-  ctx.fillText('Score ' + String(score).padStart(4, '0') + '   Time ' + formatTime(elapsed), W / 2, 266);
+  ctx.fillText('Score ' + String(score).padStart(4, '0') + '   Time ' + formatTime(elapsed), W / 2, 262);
+  if (cleared) {
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '12px Consolas, monospace';
+    ctx.fillText('Best ' + String(bestScore).padStart(4, '0'), W / 2, 282);
+  }
   ctx.fillStyle = COLORS.muted;
   ctx.font = '12px Consolas, monospace';
   ctx.fillText(cleared ? 'Press R to run again' : 'Press R to retry this room', W / 2, 310);
