@@ -143,3 +143,64 @@ function syncHud() {
     (gates.find((gate) => !gate.open) ? gates.find((gate) => !gate.open).freq : 'nothing') +
     '. Reach the receiver.';
 }
+function ensureAudio() {
+  if (!audio) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtor) audio = new AudioCtor();
+  }
+  if (audio && audio.state === 'suspended') audio.resume();
+}
+function playTone(kind) {
+  if (!audio) return;
+  const presets = {
+    pickup: [620, 0.08, 'sine', 0.04],
+    gate: [760, 0.12, 'triangle', 0.045],
+    fail: [120, 0.2, 'sawtooth', 0.05],
+    clear: [560, 0.2, 'triangle', 0.05]
+  };
+  const p = presets[kind];
+  if (!p) return;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.type = p[2];
+  osc.frequency.setValueAtTime(p[0], audio.currentTime);
+  gain.gain.setValueAtTime(p[3], audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + p[1]);
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + p[1]);
+}
+
+const KEY_MAP = {
+  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+  KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down'
+};
+
+window.addEventListener('keydown', (event) => {
+  ensureAudio();
+  if (event.code === 'KeyR') { restartLevel(); return; }
+  const action = KEY_MAP[event.code];
+  if (action) { event.preventDefault(); input[action] = true; }
+});
+window.addEventListener('keyup', (event) => {
+  const action = KEY_MAP[event.code];
+  if (action) { event.preventDefault(); input[action] = false; }
+});
+window.addEventListener('blur', () => {
+  input.left = input.right = input.up = input.down = false;
+  paused = true;
+});
+window.addEventListener('focus', () => { paused = false; });
+
+for (const button of document.querySelectorAll('[data-key]')) {
+  const action = button.dataset.key;
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    ensureAudio();
+    button.setPointerCapture(event.pointerId);
+    input[action] = true;
+  });
+  button.addEventListener('pointerup', () => { input[action] = false; });
+  button.addEventListener('pointercancel', () => { input[action] = false; });
+}
+dom.restart.addEventListener('click', restartLevel);
